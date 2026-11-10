@@ -255,8 +255,9 @@ export default function AdminErrorsPage() {
     if (!detail) return;
     setSavingResolve(true);
     try {
-      const updated = await resolveErrorLog(detail.id, resolveNotes.trim());
-      setDetail(updated);
+      await resolveErrorLog(detail.id, resolveNotes.trim());
+      setDetail(null);
+      setResolveNotes("");
       await loadLogs();
     } catch (e) {
       if (e instanceof ApiError) setListError(e.message);
@@ -770,7 +771,7 @@ export default function AdminErrorsPage() {
                 </div>
               ) : null}
 
-              <div className="sticky bottom-0 -mx-6 border-t border-slate-100 bg-white px-6 py-4">
+              <div className="border-t border-slate-100 pt-5">
                 <div className="flex items-center gap-2">
                   <Label htmlFor="resolve-notes">Resolution notes</Label>
                   <HelpTip label="About resolution notes">
