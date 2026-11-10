@@ -643,54 +643,62 @@ export default function AdminErrorsPage() {
       ) : null}
 
       <Dialog open={detail !== null || detailLoading} onOpenChange={(open) => !open && setDetail(null)}>
-        <DialogContent className="max-h-[90vh] max-w-3xl overflow-y-auto">
-          <DialogHeader>
+        {/* Override DialogContent default sm:max-w-lg so long paths / traces are readable */}
+        <DialogContent
+          className={cn(
+            "flex w-[min(100%-1.5rem,72rem)] max-w-[min(100%-1.5rem,72rem)] flex-col gap-0 overflow-hidden p-0",
+            "max-h-[min(92dvh,56rem)] sm:min-w-0 sm:max-w-5xl",
+          )}
+        >
+          <DialogHeader className="shrink-0 border-b border-slate-100 px-6 py-5 pr-14">
             <DialogTitle>Error details</DialogTitle>
             <DialogDescription>
               Full technical record for debugging. Patient passwords and card numbers are redacted automatically.
             </DialogDescription>
           </DialogHeader>
           {detailLoading ? (
-            <div className="flex justify-center py-10">
+            <div className="flex justify-center py-16">
               <Loader />
             </div>
           ) : detail ? (
-            <div className="space-y-4 text-sm">
-              <div className="grid gap-3 sm:grid-cols-2">
-                <div>
-                  <p className="text-xs font-semibold uppercase text-slate-500">Latest occurrence</p>
-                  <p>{formatWhen(detail.created_at)}</p>
+            <div className="min-h-0 flex-1 space-y-5 overflow-y-auto px-6 py-5 text-sm">
+              <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
+                <div className="min-w-0 rounded-xl border border-slate-200 bg-slate-50/80 p-3">
+                  <p className="text-[11px] font-semibold uppercase tracking-wide text-slate-500">Latest occurrence</p>
+                  <p className="mt-1 break-words text-slate-900">{formatWhen(detail.created_at)}</p>
                 </div>
-                <div>
-                  <p className="text-xs font-semibold uppercase text-slate-500">Times seen</p>
-                  <p>
+                <div className="min-w-0 rounded-xl border border-slate-200 bg-slate-50/80 p-3">
+                  <p className="text-[11px] font-semibold uppercase tracking-wide text-slate-500">Times seen</p>
+                  <p className="mt-1 break-words text-slate-900">
                     {detail.occurrence_count}
                     {detail.first_occurrence_at && detail.occurrence_count > 1
                       ? ` · first ${formatWhen(detail.first_occurrence_at)}`
                       : ""}
                   </p>
                 </div>
-                <div>
-                  <p className="text-xs font-semibold uppercase text-slate-500">HTTP</p>
-                  <p className="font-mono text-xs">
-                    {detail.status_code ?? "—"} · {detail.http_method} {detail.path}
-                  </p>
-                </div>
-                <div>
-                  <p className="text-xs font-semibold uppercase text-slate-500">User</p>
-                  <p>
+                <div className="min-w-0 rounded-xl border border-slate-200 bg-slate-50/80 p-3 sm:col-span-2 lg:col-span-1">
+                  <p className="text-[11px] font-semibold uppercase tracking-wide text-slate-500">User</p>
+                  <p className="mt-1 break-words text-slate-900">
                     {detail.user_display || "—"}
                     {detail.user_role ? ` (${detail.user_role})` : ""}
                   </p>
                 </div>
-                <div className="sm:col-span-2">
-                  <p className="text-xs font-semibold uppercase text-slate-500">Fingerprint</p>
-                  <p className="break-all font-mono text-xs text-slate-600">{detail.fingerprint || "—"}</p>
+                <div className="min-w-0 rounded-xl border border-slate-200 bg-slate-50/80 p-3 sm:col-span-2 lg:col-span-1">
+                  <p className="text-[11px] font-semibold uppercase tracking-wide text-slate-500">HTTP</p>
+                  <p className="mt-1 break-all font-mono text-xs leading-relaxed text-slate-900">
+                    {detail.status_code ?? "—"} · {detail.http_method} {detail.path}
+                  </p>
+                </div>
+                <div className="min-w-0 rounded-xl border border-slate-200 bg-slate-50/80 p-3 sm:col-span-2 lg:col-span-4">
+                  <p className="text-[11px] font-semibold uppercase tracking-wide text-slate-500">Fingerprint</p>
+                  <p className="mt-1 break-all font-mono text-xs leading-relaxed text-slate-600">
+                    {detail.fingerprint || "—"}
+                  </p>
                 </div>
               </div>
 
               {detail.auto_reopened ? (
-                <div className="rounded-lg border border-amber-200 bg-amber-50 px-3 py-2 text-sm text-amber-950">
+                <div className="rounded-xl border border-amber-200 bg-amber-50 px-4 py-3 text-sm text-amber-950">
                   This issue was marked resolved before, but the same error happened again — it was reopened
                   automatically.
                 </div>
@@ -698,20 +706,27 @@ export default function AdminErrorsPage() {
 
               {detail.occurrence_history && detail.occurrence_history.length > 1 ? (
                 <div>
-                  <p className="text-xs font-semibold uppercase text-slate-500">Recent occurrences</p>
-                  <ul className="mt-2 max-h-40 space-y-1 overflow-y-auto rounded-lg border border-slate-100 bg-slate-50 p-2 text-xs">
+                  <p className="text-[11px] font-semibold uppercase tracking-wide text-slate-500">Recent occurrences</p>
+                  <ul className="mt-2 max-h-48 space-y-2 overflow-y-auto rounded-xl border border-slate-200 bg-white p-3">
                     {detail.occurrence_history.map((hit) => (
-                      <li key={hit.id} className="flex flex-wrap items-center gap-x-2 gap-y-0.5 text-slate-700">
-                        <span className="font-medium text-slate-900">{formatWhen(hit.created_at)}</span>
-                        <span className="font-mono text-slate-500">
-                          {hit.http_method} {hit.path}
-                        </span>
-                        {hit.user_display ? <span>{hit.user_display}</span> : null}
-                        {hit.auto_reopened ? (
-                          <span className="rounded bg-amber-100 px-1 py-0.5 text-[10px] font-semibold uppercase text-amber-900">
-                            Reopened
+                      <li
+                        key={hit.id}
+                        className="grid gap-1 border-b border-slate-100 pb-2 text-xs text-slate-700 last:border-0 last:pb-0 sm:grid-cols-[minmax(11rem,auto)_minmax(0,1fr)] sm:items-start sm:gap-x-3"
+                      >
+                        <span className="shrink-0 font-medium text-slate-900">{formatWhen(hit.created_at)}</span>
+                        <span className="min-w-0">
+                          <span className="break-all font-mono text-slate-600">
+                            {hit.http_method} {hit.path}
                           </span>
-                        ) : null}
+                          {hit.user_display ? (
+                            <span className="mt-0.5 block text-slate-500">{hit.user_display}</span>
+                          ) : null}
+                          {hit.auto_reopened ? (
+                            <span className="mt-1 inline-block rounded bg-amber-100 px-1.5 py-0.5 text-[10px] font-semibold uppercase text-amber-900">
+                              Reopened
+                            </span>
+                          ) : null}
+                        </span>
                       </li>
                     ))}
                   </ul>
@@ -719,8 +734,8 @@ export default function AdminErrorsPage() {
               ) : null}
 
               <div>
-                <p className="text-xs font-semibold uppercase text-slate-500">Message</p>
-                <p className="mt-1 whitespace-pre-wrap rounded-lg bg-slate-50 p-3 font-mono text-xs">
+                <p className="text-[11px] font-semibold uppercase tracking-wide text-slate-500">Message</p>
+                <p className="mt-2 whitespace-pre-wrap break-words rounded-xl border border-slate-200 bg-slate-50 p-4 font-mono text-xs leading-relaxed text-slate-900">
                   {detail.exception_type ? `${detail.exception_type}: ` : ""}
                   {detail.message}
                 </p>
@@ -728,15 +743,19 @@ export default function AdminErrorsPage() {
 
               {detail.query_string ? (
                 <div>
-                  <p className="text-xs font-semibold uppercase text-slate-500">Query string</p>
-                  <p className="mt-1 break-all font-mono text-xs text-slate-700">{detail.query_string}</p>
+                  <p className="text-[11px] font-semibold uppercase tracking-wide text-slate-500">Query string</p>
+                  <p className="mt-2 break-all rounded-xl border border-slate-200 bg-slate-50 p-4 font-mono text-xs leading-relaxed text-slate-700">
+                    {detail.query_string}
+                  </p>
                 </div>
               ) : null}
 
               {detail.request_body ? (
                 <div>
-                  <p className="text-xs font-semibold uppercase text-slate-500">Request body (sanitized)</p>
-                  <pre className="mt-1 max-h-40 overflow-auto rounded-lg bg-slate-900 p-3 text-xs text-slate-100">
+                  <p className="text-[11px] font-semibold uppercase tracking-wide text-slate-500">
+                    Request body (sanitized)
+                  </p>
+                  <pre className="mt-2 max-h-56 overflow-auto whitespace-pre-wrap break-all rounded-xl bg-slate-900 p-4 text-xs leading-relaxed text-slate-100">
                     {detail.request_body}
                   </pre>
                 </div>
@@ -744,14 +763,14 @@ export default function AdminErrorsPage() {
 
               {detail.traceback_text ? (
                 <div>
-                  <p className="text-xs font-semibold uppercase text-slate-500">Stack trace</p>
-                  <pre className="mt-1 max-h-64 overflow-auto rounded-lg bg-slate-900 p-3 text-xs text-emerald-100">
+                  <p className="text-[11px] font-semibold uppercase tracking-wide text-slate-500">Stack trace</p>
+                  <pre className="mt-2 max-h-[min(40vh,28rem)] overflow-auto whitespace-pre-wrap break-words rounded-xl bg-slate-900 p-4 text-xs leading-relaxed text-emerald-100">
                     {detail.traceback_text}
                   </pre>
                 </div>
               ) : null}
 
-              <div className="border-t border-slate-100 pt-4">
+              <div className="sticky bottom-0 -mx-6 border-t border-slate-100 bg-white px-6 py-4">
                 <div className="flex items-center gap-2">
                   <Label htmlFor="resolve-notes">Resolution notes</Label>
                   <HelpTip label="About resolution notes">
@@ -766,7 +785,7 @@ export default function AdminErrorsPage() {
                   onChange={(e) => setResolveNotes(e.target.value)}
                   placeholder="What you did to fix this…"
                 />
-                <div className="mt-3 flex flex-wrap gap-2">
+                <div className="mt-3 flex flex-wrap items-center gap-2">
                   {detail.resolved_at ? (
                     <Button type="button" variant="outline" disabled={savingResolve} onClick={() => void handleReopen()}>
                       Reopen
@@ -776,10 +795,10 @@ export default function AdminErrorsPage() {
                       Mark resolved
                     </Button>
                   )}
+                  {detail.resolved_at ? (
+                    <p className="text-xs text-emerald-700">Resolved {formatWhen(detail.resolved_at)}</p>
+                  ) : null}
                 </div>
-                {detail.resolved_at ? (
-                  <p className="mt-2 text-xs text-emerald-700">Resolved {formatWhen(detail.resolved_at)}</p>
-                ) : null}
               </div>
             </div>
           ) : null}
