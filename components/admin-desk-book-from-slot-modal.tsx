@@ -847,8 +847,8 @@ export function AdminDeskBookFromSlotModal({
                     Allow outside normal hours (this booking only)
                   </span>
                   <span className="mt-1 block text-xs leading-relaxed text-slate-600">
-                    Use for a one-off early start (for example 7:30 AM) without changing Thursday hours for every week.
-                    Still cannot overlap another visit.
+                    Use for a one-off early or special start on any day (for example 7:30 AM) without changing the
+                    regular weekly hours. Still cannot overlap another visit.
                   </span>
                 </span>
               </label>
