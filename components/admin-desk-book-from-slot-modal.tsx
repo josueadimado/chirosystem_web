@@ -139,6 +139,8 @@ export function AdminDeskBookFromSlotModal({
   const [occurrenceCount, setOccurrenceCount] = useState(4);
   const [recurringPreview, setRecurringPreview] = useState<RecurringPreviewResponse | null>(null);
   const [recurringPreviewLoading, setRecurringPreviewLoading] = useState(false);
+  /** Staff-only: book before normal open (e.g. 7:30 first visit) without changing weekly hours. */
+  const [allowOutsideHours, setAllowOutsideHours] = useState(false);
 
   const recurrenceLabel = useMemo(() => {
     if (recurrence === "weekly") return "every week";
@@ -166,9 +168,9 @@ export function AdminDeskBookFromSlotModal({
   );
 
   const gapContextActive = useMemo(() => {
-    if (!seed) return false;
+    if (!seed || allowOutsideHours) return false;
     return dateIso === seed.dateIso && providerId === seed.providerId;
-  }, [seed, dateIso, providerId]);
+  }, [seed, dateIso, providerId, allowOutsideHours]);
 
   const selectedStartMinutes = useMemo(() => {
     if (!selectedSlot) return null;
@@ -220,6 +222,7 @@ export function AdminDeskBookFromSlotModal({
     setOccurrenceCount(4);
     setRecurringPreview(null);
     setRecurringPreviewLoading(false);
+    setAllowOutsideHours(false);
     setSelectedSlot("");
     setSlotLabels([]);
     setSlotTimes([]);
@@ -289,6 +292,9 @@ export function AdminDeskBookFromSlotModal({
     if (seed?.allowDoubleBook) {
       q.set("double_book", "1");
     }
+    if (allowOutsideHours) {
+      q.set("outside_hours", "1");
+    }
     void apiGetAuth<{ available_slots?: string[]; slot_start_times?: string[] }>(`/booking-options/availability/?${q}`)
       .then((data) => {
         if (cancelled) return;
@@ -313,8 +319,14 @@ export function AdminDeskBookFromSlotModal({
         let resolvedTimes = rawTimes;
 
         const strip =
-          seed && dateIso === seed.dateIso && providerId === seed.providerId ? seed : null;
-        if (strip && !strip.allowDoubleBook) {
+          seed && dateIso === seed.dateIso && providerId === seed.providerId && !allowOutsideHours
+            ? seed
+            : null;
+        if (allowOutsideHours) {
+          const fallback = filterFutureSlots(rawLabels, rawTimes);
+          labels = fallback.keptLabels;
+          resolvedTimes = fallback.keptTimes;
+        } else if (strip && !strip.allowDoubleBook) {
           const span = deskCalendarSpanMinutes(svc);
           const keptLabels: string[] = [];
           const keptTimes: string[] = [];
@@ -393,10 +405,10 @@ export function AdminDeskBookFromSlotModal({
       .finally(() => {
         if (!cancelled) setSlotsLoading(false);
       });
-    return () => {
-      cancelled = true;
-    };
-  }, [open, options, serviceId, providerId, dateIso, seed, todayMinIso]);
+      return () => {
+        cancelled = true;
+      };
+  }, [open, options, serviceId, providerId, dateIso, seed, todayMinIso, allowOutsideHours]);
 
   useEffect(() => {
     if (!open) return;
@@ -441,6 +453,7 @@ export function AdminDeskBookFromSlotModal({
         start_time: selectedSlot,
         recurrence,
         occurrence_count: occurrenceCount,
+        ...(allowOutsideHours ? { allow_outside_hours: true } : {}),
       })
         .then((res) => setRecurringPreview(res))
         .catch((error) =>
@@ -465,6 +478,7 @@ export function AdminDeskBookFromSlotModal({
     selectedSlot,
     recurrence,
     occurrenceCount,
+    allowOutsideHours,
   ]);
 
   /** Recurring preview only applies when repeat is on; double-book skips repeat entirely. */
@@ -558,6 +572,7 @@ export function AdminDeskBookFromSlotModal({
                 start_time: selectedSlot,
                 recurrence,
                 occurrence_count: occurrenceCount,
+                ...(allowOutsideHours ? { allow_outside_hours: true } : {}),
               },
             );
             const n = res.occurrence_count ?? occurrenceCount;
@@ -572,6 +587,7 @@ export function AdminDeskBookFromSlotModal({
             appointment_date: dateIso,
             start_time: selectedSlot,
             ...(seed.allowDoubleBook ? { allow_double_book: true } : {}),
+            ...(allowOutsideHours ? { allow_outside_hours: true } : {}),
           });
           onClose();
           await onBooked();
@@ -746,8 +762,8 @@ export function AdminDeskBookFromSlotModal({
                 {gapContextActive && !fitsInClickedStrip && selectedService && selectedStartMinutes != null ? (
                   <p className="mt-3 rounded-lg bg-rose-50 px-3 py-2 text-sm font-medium text-rose-900">
                     This service is too long for the open strip you clicked (or the start time is too late). Choose a
-                    shorter service, switch to a time that still appears in the list, or click a wider open area on the
-                    calendar.
+                    shorter service, switch to a time that still appears in the list, click a wider open area, or turn
+                    on “Allow outside normal hours” below for this booking only.
                   </p>
                 ) : null}
                 {gapContextActive && !slotsLoading && slotLabels.length === 0 && selectedService ? (
@@ -818,6 +834,25 @@ export function AdminDeskBookFromSlotModal({
                 </select>
               )}
             </label>
+
+            {!seed.allowDoubleBook ? (
+              <label className="flex cursor-pointer items-start gap-3 rounded-xl border border-slate-200 bg-white px-4 py-3">
+                <Checkbox
+                  checked={allowOutsideHours}
+                  onCheckedChange={(v) => setAllowOutsideHours(v === true)}
+                  className="mt-0.5"
+                />
+                <span>
+                  <span className="block text-sm font-semibold text-slate-900">
+                    Allow outside normal hours (this booking only)
+                  </span>
+                  <span className="mt-1 block text-xs leading-relaxed text-slate-600">
+                    Use for a one-off early start (for example 7:30 AM) without changing Thursday hours for every week.
+                    Still cannot overlap another visit.
+                  </span>
+                </span>
+              </label>
+            ) : null}
 
             {!seed.allowDoubleBook ? (
             <div className="rounded-xl border border-slate-200 bg-slate-50/80 p-4">
