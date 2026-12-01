@@ -762,8 +762,8 @@ export function AdminDeskBookFromSlotModal({
                 {gapContextActive && !fitsInClickedStrip && selectedService && selectedStartMinutes != null ? (
                   <p className="mt-3 rounded-lg bg-rose-50 px-3 py-2 text-sm font-medium text-rose-900">
                     This service is too long for the open strip you clicked (or the start time is too late). Choose a
-                    shorter service, switch to a time that still appears in the list, click a wider open area, or turn
-                    on “Allow outside normal hours” below for this booking only.
+                    shorter service, switch to a time that still appears in the list, or click a wider open area on the
+                    calendar.
                   </p>
                 ) : null}
                 {gapContextActive && !slotsLoading && slotLabels.length === 0 && selectedService ? (
@@ -836,20 +836,13 @@ export function AdminDeskBookFromSlotModal({
             </label>
 
             {!seed.allowDoubleBook ? (
-              <label className="flex cursor-pointer items-start gap-3 rounded-xl border border-slate-200 bg-white px-4 py-3">
+              <label className="flex cursor-pointer items-center gap-3 rounded-xl border border-slate-200 bg-white px-4 py-3">
                 <Checkbox
                   checked={allowOutsideHours}
                   onCheckedChange={(v) => setAllowOutsideHours(v === true)}
-                  className="mt-0.5"
                 />
-                <span>
-                  <span className="block text-sm font-semibold text-slate-900">
-                    Allow outside normal hours (this booking only)
-                  </span>
-                  <span className="mt-1 block text-xs leading-relaxed text-slate-600">
-                    Use for a one-off early or special start on any day (for example 7:30 AM) without changing the
-                    regular weekly hours. Still cannot overlap another visit.
-                  </span>
+                <span className="text-sm font-semibold text-slate-900">
+                  Allow outside normal hours (this booking only)
                 </span>
               </label>
             ) : null}
